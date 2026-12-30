@@ -1,17 +1,7 @@
-import credentialedProxyHandler from "utils/proxy/handlers/credentialed";
+import tandoorProxyHandler from "./proxy";
 
 const widget = {
-  api: "{url}/api/{endpoint}/",
-  proxyHandler: credentialedProxyHandler,
-
-  mappings: {
-    space: {
-      endpoint: "space",
-    },
-    keyword: {
-      endpoint: "keyword",
-    },
-  },
+  proxyHandler: tandoorProxyHandler,
 };
 
 export default widget;

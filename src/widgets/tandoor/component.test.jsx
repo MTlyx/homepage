@@ -1,47 +1,67 @@
 // @vitest-environment jsdom
 
 import { screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "test-utils/render-with-providers";
 import { expectBlockValue } from "test-utils/widget-assertions";
-
-const { useWidgetAPI } = vi.hoisted(() => ({ useWidgetAPI: vi.fn() }));
-vi.mock("utils/proxy/use-widget-api", () => ({ default: useWidgetAPI }));
+import useWidgetAPI from "utils/proxy/use-widget-api";
 
 import Component from "./component";
 
+vi.mock("utils/proxy/use-widget-api", () => ({ default: vi.fn() }));
+
+function renderWidget(response, fields) {
+  useWidgetAPI.mockReturnValue(response);
+  return renderWithProviders(<Component service={{ widget: { type: "tandoor", fields } }} />, {
+    settings: { hideErrors: false },
+  });
+}
+
 describe("widgets/tandoor/component", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it("shows all four placeholders while loading", () => {
+    const { container } = renderWidget({});
+    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(4);
+    expect(screen.getAllByText("-")).toHaveLength(4);
   });
 
-  it("renders placeholders while loading", () => {
-    useWidgetAPI.mockReturnValue({ data: undefined, error: undefined });
-
-    const { container } = renderWithProviders(<Component service={{ widget: { type: "tandoor" } }} />, {
-      settings: { hideErrors: false },
-    });
-
-    expect(container.querySelectorAll(".service-block")).toHaveLength(3);
-    expect(screen.getByText("tandoor.users")).toBeInTheDocument();
-    expect(screen.getByText("tandoor.recipes")).toBeInTheDocument();
-    expect(screen.getByText("tandoor.keywords")).toBeInTheDocument();
+  it("shows the scheduled meal, counts and zero shopping items", () => {
+    const { container } = renderWidget({ data: { recipes: 12, shoppingItems: 0, planned: 2, today: "Tacos" } });
+    expectBlockValue(container, "tandoor.recipes", 12);
+    expectBlockValue(container, "tandoor.shoppingItems", 0);
+    expectBlockValue(container, "tandoor.planned", 2);
+    expectBlockValue(container, "tandoor.today", "Tacos");
   });
 
-  it("renders values when loaded (spaceData.results shape)", () => {
-    useWidgetAPI.mockImplementation((_widget, endpoint) => {
-      if (endpoint === "space") return { data: { results: [{ user_count: 1, recipe_count: 2 }] }, error: undefined };
-      if (endpoint === "keyword") return { data: { count: 3 }, error: undefined };
-      return { data: undefined, error: undefined };
-    });
+  it("labels the fallback as a suggestion while respecting the today field", () => {
+    const { container } = renderWidget({ data: { today: "Pasta", isSuggestion: true } }, ["today"]);
+    expectBlockValue(container, "tandoor.suggestion", "Pasta");
+    expect(screen.queryByText("tandoor.today")).toBeNull();
+  });
 
-    const { container } = renderWithProviders(<Component service={{ widget: { type: "tandoor" } }} />, {
-      settings: { hideErrors: false },
-    });
+  it("renders a dash when there is no meal or suggestion", () => {
+    renderWidget({ data: { today: null } }, ["today"]);
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
 
-    expectBlockValue(container, "tandoor.users", 1);
-    expectBlockValue(container, "tandoor.recipes", 2);
-    expectBlockValue(container, "tandoor.keywords", 3);
+  it("uses configured order, storage and the four-field limit", () => {
+    const fields = ["storage", "keywords", "quickRecipes", "shoppingLists", "recipes"];
+    const { container } = renderWidget(
+      { data: { storage: 18.5, keywords: 4, quickRecipes: 3, shoppingLists: 2 } },
+      fields,
+    );
+    expect(Array.from(container.querySelectorAll(".service-block-value"), (el) => el.textContent)).toEqual([
+      "18.5 MB",
+      "4",
+      "3",
+      "2",
+    ]);
+    expect(fields).toHaveLength(5);
+  });
+
+  it("shows API errors instead of a recipe count", () => {
+    renderWidget({ error: { message: "Unauthorized" } });
+    expect(screen.getByText("Unauthorized")).toBeInTheDocument();
+    expect(screen.queryByText("tandoor.recipes")).toBeNull();
   });
 });
