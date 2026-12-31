@@ -25,6 +25,17 @@ describe("widgets/tandoor/component", () => {
     expect(screen.getAllByText("-")).toHaveLength(4);
   });
 
+  it.each([
+    [undefined, true],
+    [["inventory", "expiringSoon", "expired", "nextExpiry"], true],
+    [["users", "recipes", "keywords"], false],
+    [["today"], false],
+  ])("uses two columns on narrow screens only for four visible fields (%j)", (fields, twoColumns) => {
+    const { container } = renderWidget({}, fields);
+    const layout = container.querySelector(".service-container").parentElement;
+    expect(layout.classList.contains("max-[375px]:[&_.service-container]:grid-cols-2")).toBe(twoColumns);
+  });
+
   it("shows the scheduled meal, counts and zero shopping items", () => {
     const { container } = renderWidget({ data: { recipes: 12, shoppingItems: 0, planned: 2, today: "Tacos" } });
     expectBlockValue(container, "tandoor.recipes", 12);

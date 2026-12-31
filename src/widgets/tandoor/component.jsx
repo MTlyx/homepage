@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import Block from "components/services/widget/block";
 import Container from "components/services/widget/container";
 import { useTranslation } from "next-i18next/pages";
@@ -32,15 +33,22 @@ export default function Component({ service }) {
   }
 
   return (
-    <Container service={{ ...service, widget: { ...widget, fields } }} error={error}>
-      {fields.map((field) => (
-        <Block
-          key={field}
-          field={`tandoor.${field}`}
-          label={field === "today" && data?.isSuggestion ? "tandoor.suggestion" : `tandoor.${field}`}
-          value={valueFor(field)}
-        />
-      ))}
-    </Container>
+    <div
+      className={classNames(
+        "max-[375px]:[overflow-wrap:anywhere] max-[375px]:[&_.service-block]:min-w-0",
+        fields.length === 4 && "max-[375px]:[&_.service-container]:grid max-[375px]:[&_.service-container]:grid-cols-2",
+      )}
+    >
+      <Container service={{ ...service, widget: { ...widget, fields } }} error={error}>
+        {fields.map((field) => (
+          <Block
+            key={field}
+            field={`tandoor.${field}`}
+            label={field === "today" && data?.isSuggestion ? "tandoor.suggestion" : `tandoor.${field}`}
+            value={valueFor(field)}
+          />
+        ))}
+      </Container>
+    </div>
   );
 }

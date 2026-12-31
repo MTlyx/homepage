@@ -19,6 +19,8 @@ Generate an API token in Tandoor under `Settings > API > Generate` with the `rea
 
 The default fields are `["recipes", "shoppingItems", "planned", "today"]`. The widget refreshes every five minutes. Set `timezone` to an IANA time zone for your kitchen. It defaults to the Homepage server's local time zone.
 
+![Tandoor showing a planned meal and a recipe suggestion on an open day](../../assets/widget_tandoor.png)
+
 ## How Today works
 
 If several meals are scheduled today, **Today** shows the next one, or the last one if they have all started. A custom meal title takes precedence over the recipe name.
@@ -44,6 +46,12 @@ widget:
   key: "{{HOMEPAGE_VAR_TANDOOR_TOKEN}}"
   fields: ["expiringSoon", "nextExpiry", "cookable", "suggestion"]
 ```
+
+### Small screens
+
+On screens narrower than 375 pixels, four fields appear in two rows of two. Cards with fewer fields keep a single row. This works with any service name and requires no custom CSS.
+
+![The French Tandoor widget showing four fields in two rows](../../assets/widget_tandoor_mobile.png)
 
 ### Meals and shopping
 
